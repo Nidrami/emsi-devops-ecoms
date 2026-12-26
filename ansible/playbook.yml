@@ -1,0 +1,125 @@
+---
+- name: Configure Azure Ubuntu VM with hardened OS, K3s, and Helm (idempotent)
+  hosts: k3s_server
+  become: true
+
+  vars:
+    k3s_version: "v1.31.4+k3s1"
+    helm_version: "v3.16.4"
+
+  tasks:
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Install required system packages
+      ansible.builtin.apt:
+        name:
+          - curl
+          - ca-certificates
+          - apt-transport-https
+          - git
+          - jq
+          - ufw
+          - fail2ban
+          - unattended-upgrades
+        state: present
+
+    - name: Ensure fail2ban is enabled and running
+      ansible.builtin.service:
+        name: fail2ban
+        state: started
+        enabled: true
+
+    - name: Configure UFW default policies
+      community.general.ufw:
+        direction: "{{ item.direction }}"
+        policy: "{{ item.policy }}"
+      loop:
+        - { direction: incoming, policy: deny }
+        - { direction: outgoing, policy: allow }
+
+    - name: Allow required ports through UFW
+      community.general.ufw:
+        rule: allow
+        port: "{{ item.port }}"
+        proto: tcp
+      loop:
+        - { port: "22" }
+        - { port: "80" }
+        - { port: "443" }
+        - { port: "6443" }
+        - { port: "10250" }
+
+    - name: Allow K3s pod/service CIDRs on UFW
+      community.general.ufw:
+        rule: allow
+        from_ip: "{{ item }}"
+      loop:
+        - "10.42.0.0/16"
+        - "10.43.0.0/16"
+
+    - name: Enable UFW firewall
+      community.general.ufw:
+        state: enabled
+
+    - name: Check if K3s is already installed
+      ansible.builtin.stat:
+        path: /usr/local/bin/k3s
+      register: k3s_binary
+
+    - name: Install K3s single-node cluster
+      ansible.builtin.shell: |
+        curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="{{ k3s_version }}" \
+          sh -s - server \
+          --tls-san "{{ ansible_host | default(inventory_hostname) }}" \
+          --write-kubeconfig-mode 644
+      when: not k3s_binary.stat.exists
+      args:
+        executable: /bin/bash
+
+    - name: Ensure K3s service is started and enabled
+      ansible.builtin.service:
+        name: k3s
+        state: started
+        enabled: true
+
+    - name: Wait for K3s node to become Ready
+      ansible.builtin.command: k3s kubectl wait --for=condition=Ready node --all --timeout=120s
+      changed_when: false
+
+    - name: Check if Helm is already installed
+      ansible.builtin.stat:
+        path: /usr/local/bin/helm
+      register: helm_binary
+
+    - name: Install Helm 3
+      ansible.builtin.shell: |
+        curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | DESIRED_VERSION="{{ helm_version }}" bash
+      when: not helm_binary.stat.exists
+      args:
+        executable: /bin/bash
+
+    - name: Copy kubeconfig to admin user ~/.kube/config
+      ansible.builtin.file:
+        path: "/home/{{ ansible_user }}/.kube"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0700"
+
+    - name: Place kubeconfig with external VM IP
+      ansible.builtin.shell: |
+        sed "s/127.0.0.1/{{ inventory_hostname }}/g" /etc/rancher/k3s/k3s.yaml > /home/{{ ansible_user }}/.kube/config
+        chown {{ ansible_user }}:{{ ansible_user }} /home/{{ ansible_user }}/.kube/config
+        chmod 600 /home/{{ ansible_user }}/.kube/config
+      args:
+        creates: "/home/{{ ansible_user }}/.kube/config"
+
+    - name: Ensure kubectl uses K3s config for root shells
+      ansible.builtin.lineinfile:
+        path: /etc/environment
+        line: "KUBECONFIG=/etc/rancher/k3s/k3s.yaml"
+        regexp: "^KUBECONFIG="
+        state: present

@@ -1,0 +1,11 @@
+# Copy to terraform.tfvars and adjust before running `terraform apply`
+project_name        = "minishop"
+environment         = "devops"
+location            = "francecentral"
+vm_size             = "Standard_B2s"
+admin_username      = "azureuser"
+ssh_public_key_path = "~/.ssh/id_ed25519.pub"
+# Replace with YOUR public IP + /32 (e.g. "41.249.10.20/32") for tighter security
+admin_cidr          = "0.0.0.0/0"
+# Change to a unique lowercase alphanumeric suffix for your Azure Storage Account
+storage_suffix      = "yourname01"

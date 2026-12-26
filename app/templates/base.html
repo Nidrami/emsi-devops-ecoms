@@ -1,0 +1,48 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}MiniShop{% endblock %} · EMSI DevOps</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+  <nav class="navbar">
+    <a class="brand" href="{% url 'product_list' %}">
+      🛒 MiniShop
+      <span class="env-badge">{{ app_env }}</span>
+    </a>
+    <div class="nav-links">
+      <a href="{% url 'product_list' %}">Products</a>
+      <a href="{% url 'cart_detail' %}">Cart ({{ cart_count }})</a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'order_list' %}">Orders</a>
+        <span>Hi, <strong>{{ user.username }}</strong></span>
+        <form class="inline-form" method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button class="link-btn" type="submit">Logout</button>
+        </form>
+      {% else %}
+        <a href="{% url 'login' %}">Login</a>
+        <a href="{% url 'register' %}">Register</a>
+      {% endif %}
+    </div>
+  </nav>
+
+  <main class="container">
+    {% if messages %}
+      <div class="messages">
+        {% for message in messages %}
+          <div class="alert {{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer>
+    MiniShop v{{ app_version }} · Environment: <strong>{{ app_env }}</strong> · EMSI DevOps Project (Django · Docker · K3s · Azure · GitHub Actions)
+  </footer>
+</body>
+</html>

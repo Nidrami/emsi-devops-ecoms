@@ -1,0 +1,4 @@
+# Generated automatically by Terraform (`terraform apply`).
+# Example manual format:
+[k3s_server]
+203.0.113.10 ansible_user=azureuser ansible_ssh_common_args='-o StrictHostKeyChecking=no'

@@ -1,0 +1,14 @@
+title = "Gitleaks config for MiniShop EMSI DevOps"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Ignore clearly marked placeholder/template files"
+paths = [
+  '''app/\.env\.example''',
+  '''k8s/base/secret\.example\.yaml''',
+  '''monitoring/alertmanager-config\.example\.yaml''',
+  '''app/ecoms/settings\.py''',
+  '''app/shop/tests\.py'''
+]

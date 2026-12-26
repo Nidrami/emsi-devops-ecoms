@@ -1,0 +1,20 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: minishop-servicemonitor
+  namespace: monitoring
+  labels:
+    app: minishop
+spec:
+  namespaceSelector:
+    matchNames:
+      - dev
+      - recette
+      - prod
+  selector:
+    matchLabels:
+      app: minishop
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s

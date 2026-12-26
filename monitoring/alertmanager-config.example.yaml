@@ -1,0 +1,34 @@
+# TEMPLATE ONLY — Apply as AlertmanagerConfig or pass via secret (NEVER commit real webhook/passwords!)
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: minishop-notifications
+  namespace: monitoring
+spec:
+  route:
+    groupBy: ["alertname", "namespace"]
+    groupWait: 15s
+    groupInterval: 1m
+    repeatInterval: 1h
+    receiver: "slack-alerts"
+  receivers:
+    - name: "slack-alerts"
+      slackConfigs:
+        - apiURL:
+            name: alertmanager-slack-secret
+            key: webhook-url
+          channel: "#devops-alerts"
+          sendResolved: true
+          title: "[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }}"
+          text: "{{ range .Alerts }}{{ .Annotations.description }}\n{{ end }}"
+    # Alternative: Email (Gmail App Password)
+    # - name: "email-alerts"
+    #   emailConfigs:
+    #     - to: "you@example.com"
+    #       from: "you@gmail.com"
+    #       smarthost: "smtp.gmail.com:587"
+    #       authUsername: "you@gmail.com"
+    #       authPassword:
+    #         name: alertmanager-smtp-secret
+    #         key: password
+    #       requireTLS: true

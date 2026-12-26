@@ -1,0 +1,48 @@
+name: IaC Validation (Terraform & Ansible)
+
+on:
+  push:
+    paths:
+      - "terraform/**"
+      - "ansible/**"
+      - "k8s/**"
+  pull_request:
+    paths:
+      - "terraform/**"
+      - "ansible/**"
+      - "k8s/**"
+
+jobs:
+  terraform-check:
+    name: Terraform Format & Validate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false
+      - run: terraform validate
+
+  ansible-check:
+    name: Ansible Syntax Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install ansible
+          ansible-playbook --syntax-check -i ansible/inventory.ini.example ansible/playbook.yml
+
+  k8s-check:
+    name: Kustomize Build Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          kubectl kustomize k8s/overlays/dev > /dev/null
+          kubectl kustomize k8s/overlays/recette > /dev/null
+          kubectl kustomize k8s/overlays/prod > /dev/null

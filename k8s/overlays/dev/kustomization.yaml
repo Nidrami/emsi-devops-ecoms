@@ -1,0 +1,35 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: dev
+resources:
+  - namespace.yaml
+  - ../../base
+
+configMapGenerator:
+  - name: minishop-config
+    behavior: merge
+    literals:
+      - APP_ENV=dev
+      - ENABLE_CHAOS_ENDPOINTS=true
+      - ALLOWED_HOSTS=*
+      - CSRF_TRUSTED_ORIGINS=http://dev.REPLACE_IP.nip.io,https://dev.REPLACE_IP.nip.io
+
+patches:
+  - target:
+      kind: Ingress
+      name: minishop-ingress
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: dev.REPLACE_IP.nip.io
+  - target:
+      kind: HorizontalPodAutoscaler
+      name: minishop-hpa
+    patch: |-
+      - op: replace
+        path: /spec/minReplicas
+        value: 1
+      - op: replace
+        path: /spec/maxReplicas
+        value: 2

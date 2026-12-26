@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Catalog{% endblock %}
+{% block content %}
+  <section class="hero">
+    <h1>Welcome to MiniShop</h1>
+    <p>Lightweight Django e-commerce demo powered by CI/CD, Terraform, Ansible, K3s, Prometheus &amp; Loki on Azure.</p>
+  </section>
+
+  <form class="filters" method="get" action="{% url 'product_list' %}">
+    <input type="text" name="q" placeholder="Search products..." value="{{ query }}">
+    <select name="category">
+      <option value="">All categories</option>
+      {% for key, label in categories %}
+        <option value="{{ key }}" {% if selected_category == key %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-secondary" type="submit">Filter</button>
+  </form>
+
+  <div class="grid">
+    {% for product in products %}
+      <article class="card">
+        <div>
+          <div class="emoji">{{ product.image_emoji }}</div>
+          <div class="category">{{ product.get_category_display }}</div>
+          <h3><a href="{% url 'product_detail' product.slug %}">{{ product.name }}</a></h3>
+          <p class="price">${{ product.price }}</p>
+          <p class="stock">{% if product.stock > 0 %}{{ product.stock }} in stock{% else %}Out of stock{% endif %}</p>
+        </div>
+        <form method="post" action="{% url 'cart_add' product.id %}">
+          {% csrf_token %}
+          <input type="hidden" name="quantity" value="1">
+          <button class="btn" type="submit" {% if product.stock == 0 %}disabled{% endif %}>Add to Cart</button>
+        </form>
+      </article>
+    {% empty %}
+      <p>No products found.</p>
+    {% endfor %}
+  </div>
+{% endblock %}

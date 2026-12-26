@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }}{% endblock %}
+{% block content %}
+  <p><a href="{% url 'product_list' %}">&larr; Back to catalog</a></p>
+  <div class="detail-card">
+    <div class="detail-emoji">{{ product.image_emoji }}</div>
+    <div>
+      <div class="category">{{ product.get_category_display }}</div>
+      <h1>{{ product.name }}</h1>
+      <p>{{ product.description }}</p>
+      <p class="price">${{ product.price }}</p>
+      <p class="stock">{% if product.stock > 0 %}{{ product.stock }} available{% else %}Out of stock{% endif %}</p>
+      <form method="post" action="{% url 'cart_add' product.id %}">
+        {% csrf_token %}
+        <input type="number" name="quantity" value="1" min="1" max="{{ product.stock }}" style="width:80px;padding:0.5rem;">
+        <button class="btn" type="submit" {% if product.stock == 0 %}disabled{% endif %}>Add to Cart</button>
+      </form>
+    </div>
+  </div>
+{% endblock %}

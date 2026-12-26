@@ -1,0 +1,28 @@
+# Lightweight Helm values for grafana/loki-stack (Loki + Promtail log aggregation)
+loki:
+  enabled: true
+  persistence:
+    enabled: true
+    size: 5Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 384Mi
+
+promtail:
+  enabled: true
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 192Mi
+
+grafana:
+  enabled: false
+prometheus:
+  enabled: false

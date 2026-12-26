@@ -1,0 +1,36 @@
+# Python / Django
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.sqlite3
+.env
+.env.*
+!.env.example
+.pytest_cache/
+htmlcov/
+.coverage
+coverage.xml
+staticfiles/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+crash.log
+override.tf
+
+# Ansible & Secrets
+ansible/inventory.ini
+*.pem
+*.key
+kubeconfig
+k8s/base/secret.yaml
+monitoring/alertmanager-config.yaml
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

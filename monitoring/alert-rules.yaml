@@ -1,0 +1,64 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: minishop-alerts
+  namespace: monitoring
+  labels:
+    app: minishop
+spec:
+  groups:
+    - name: minishop.slo.rules
+      interval: 30s
+      rules:
+        # Alert 1: Availability / target down (< 5 min detection)
+        - alert: MiniShopAppDown
+          expr: up{job="minishop"} == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "MiniShop instance down ({{ $labels.namespace }})"
+            description: "MiniShop pod {{ $labels.pod }} in namespace {{ $labels.namespace }} has been unreachable for more than 1 minute."
+
+        # Alert 2: Error rate > 5% (HTTP 5xx)
+        - alert: MiniShopHighErrorRate
+          expr: |
+            (
+              sum by (namespace) (rate(minishop_http_requests_total{status=~"5.."}[2m]))
+              /
+              clamp_min(sum by (namespace) (rate(minishop_http_requests_total[2m])), 0.001)
+            ) > 0.05
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "High HTTP 5xx error rate in {{ $labels.namespace }}"
+            description: "More than 5% of requests are returning HTTP 5xx in namespace {{ $labels.namespace }}."
+
+        # Alert 3: Latency SLO breach (p95 > 300ms per cahier des charges)
+        - alert: MiniShopHighLatencyP95
+          expr: |
+            histogram_quantile(
+              0.95,
+              sum by (le, namespace) (rate(minishop_http_request_duration_seconds_bucket[2m]))
+            ) > 0.3
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "High p95 latency (> 300ms) in {{ $labels.namespace }}"
+            description: "p95 response time exceeded 300ms SLO target in namespace {{ $labels.namespace }}."
+
+        # Alert 4: High CPU utilization (> 80%)
+        - alert: MiniShopHighCPU
+          expr: |
+            sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{container="minishop"}[2m]))
+            /
+            sum by (namespace, pod) (kube_pod_container_resource_limits{container="minishop", resource="cpu"})
+            > 0.8
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "High CPU usage on {{ $labels.pod }} ({{ $labels.namespace }})"
+            description: "Container CPU usage exceeded 80% of its limit for 2 minutes."

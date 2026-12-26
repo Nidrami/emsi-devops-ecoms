@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}My Orders{% endblock %}
+{% block content %}
+  <h1>My Orders</h1>
+  {% for order in orders %}
+    <div class="card" style="margin-bottom:1rem;">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;">
+        <strong>Order #{{ order.id }}</strong>
+        <span>Status: <strong>{{ order.get_status_display }}</strong> · {{ order.created_at|date:"Y-m-d H:i" }}</span>
+      </div>
+      <ul>
+        {% for item in order.items.all %}
+          <li>{{ item.quantity }}x {{ item.product.name }} (${{ item.unit_price }} each)</li>
+        {% endfor %}
+      </ul>
+      <div class="price">Total: ${{ order.total_amount }}</div>
+    </div>
+  {% empty %}
+    <p>No orders yet. <a href="{% url 'product_list' %}">Start shopping</a>.</p>
+  {% endfor %}
+{% endblock %}
