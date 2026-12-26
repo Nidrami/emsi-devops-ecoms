@@ -152,7 +152,7 @@ jobs:
           echo "image_ref=${IMAGE_NAME}:${{ github.sha }}" >> "$GITHUB_OUTPUT"
 
       - name: Scan dependencies & Dockerfile with Trivy (filesystem)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: "fs"
           scan-ref: "app"
@@ -167,7 +167,7 @@ jobs:
             ./app
 
       - name: Scan Docker image with Trivy (fails on CRITICAL CVE)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: "${{ steps.meta.outputs.image_ref }}"
           format: "table"
